@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Drawterm Configuration</title>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            margin: 0;
+            background: #1e1e1e;
+            font-family: monospace;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .config-container {
+            background: #2d2d2d;
+            padding: 30px;
+            border-radius: 8px;
+            width: 500px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            border: 1px solid #3c3c3c;
+        }
+        h3 {
+            color: #4ec9b0;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #858585;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #9cdcfe;
+            font-size: 13px;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 15px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: 1px solid #3c3c3c;
+            border-radius: 4px;
+            font-family: monospace;
+            box-sizing: border-box;
+        }
+        input:focus {
+            outline: none;
+            border-color: #4ec9b0;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #0e639c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-family: monospace;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #1177bb;
+        }
+        .note {
+            font-size: 11px;
+            color: #858585;
+            margin-top: 20px;
+            text-align: center;
+            border-top: 1px solid #3c3c3c;
+            padding-top: 15px;
+        }
+        .error {
+            color: #f48771;
+            font-size: 12px;
+            margin-top: -10px;
+            margin-bottom: 10px;
+            display: none;
+        }
+        .debug {
+            font-size: 10px;
+            color: #6a9955;
+            margin-top: 10px;
+            text-align: center;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="config-container">
+        <h3>⚙️ Drawterm Configuration</h3>
+        <div class="subtitle">Enter your connection details (stored only in this browser)</div>
+        
+        <label>CPU Server URL (required):</label>
+        <input type="text" id="rcpu_url" placeholder="ws://localhost:1234">
+        
+        <label>New CPU (ncpu) URL:</label>
+        <input type="text" id="ncpu_url" placeholder="ws://localhost:1236">
+        
+        <label>Auth Server URL:</label>
+        <input type="text" id="auth_url" placeholder="ws://localhost:1235">
+        
+        <label>Username (required):</label>
+        <input type="text" id="user" placeholder="USER">
+        
+        <label>Password:</label>
+        <input type="password" id="password" placeholder="password">
+        
+        <label>Domain:</label>
+        <input type="text" id="domain" placeholder="DOMAIN.TLD">
+        
+        <label>DOM (short domain):</label>
+        <input type="text" id="dom" placeholder="DOMAIN.TLD">
+        
+        <div id="error" class="error"></div>
+        
+        <button id="saveBtn">💾 Save & Launch Application</button>
+        
+        <div class="note">
+            🔒 Credentials stored securely in browser's localStorage only<br>
+            Never uploaded to any server
+        </div>
+        <div id="debug" class="debug"></div>
+    </div>
+
+    <script>
+        const CONFIG_KEY = 'drawterm_config';
+        
+        // Load any existing config into the form
+        const saved = localStorage.getItem(CONFIG_KEY);
+        if (saved) {
+            try {
+                const config = JSON.parse(saved);
+                document.getElementById('rcpu_url').value = config.rcpu_url || '';
+                document.getElementById('ncpu_url').value = config.ncpu_url || '';
+                document.getElementById('auth_url').value = config.auth_url || '';
+                document.getElementById('user').value = config.user || '';
+                document.getElementById('password').value = config.password || '';
+                document.getElementById('domain').value = config.domain || '';
+                document.getElementById('dom').value = config.dom || '';
+            } catch(e) {}
+        }
+        
+        document.getElementById('saveBtn').onclick = () => {
+            // Validate required fields
+            const rcpu_url = document.getElementById('rcpu_url').value.trim();
+            const user = document.getElementById('user').value.trim();
+            
+            if (!rcpu_url) {
+                showError('CPU Server URL is required');
+                return;
+            }
+            
+            if (!user) {
+                showError('Username is required');
+                return;
+            }
+            
+            const config = {
+                rcpu_url: rcpu_url,
+                ncpu_url: document.getElementById('ncpu_url').value.trim(),
+                auth_url: document.getElementById('auth_url').value.trim(),
+                user: user,
+                password: document.getElementById('password').value,
+                domain: document.getElementById('domain').value.trim(),
+                dom: document.getElementById('dom').value.trim(),
+                savedAt: new Date().toISOString()
+            };
+            
+            // Debug: show what we're saving
+            console.log('Saving config:', config);
+            document.getElementById('debug').textContent = 'Saving: ' + JSON.stringify(config, null, 2);
+            document.getElementById('debug').style.display = 'block';
+            
+            // Save to localStorage
+            localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+            
+            // Verify it saved correctly
+            const verify = localStorage.getItem(CONFIG_KEY);
+            console.log('Verified saved:', JSON.parse(verify));
+            
+            // Redirect back to main app after a short delay
+            setTimeout(() => {
+                window.location.href = '/';
+            }, 500);
+        };
+        
+        function showError(msg) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = msg;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Fill with example data for testing
+        if (!saved) {
+            document.getElementById('rcpu_url').value = 'ws://localhost:1234';
+            document.getElementById('ncpu_url').value = 'ws://localhost:1236';
+            document.getElementById('auth_url').value = 'ws://localhost:1235';
+            document.getElementById('user').value = 'ryan';
+            document.getElementById('domain').value = 'yoga.lan';
+            document.getElementById('dom').value = 'yoga.lan';
+        }
+    </script>
+</body>
+</html>

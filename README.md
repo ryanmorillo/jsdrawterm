@@ -48,3 +48,25 @@ How to build
 
 With emscripten installed, a simple `make` will build the `blob.js` and `blob.wasm` files.
 The release includes the `js`, `html`, `wasm` and `jpg` files.
+
+
+On the plan9 system:
+create /rc/bin/service/tcp80
+```#!/bin/rc
+exec /rc/bin/rc-httpd/rc-httpd >[2]/sys/log/www
+```
+and make it executable
+
+
+edit /rc/bin/rc-httpd/select-handler
+Near the bottom, add
+```
+if (~ $SERVER_NAME YOUR_SERVER.COM){
+      PATH_INFO=$location
+      FS_ROOT=/usr/YOUR_USER/www/jsdrawterm
+      exec static-or-index
+}
+```
+
+all of the js, wasm and drawterm.html should be in the $HOME/www/jsdrawterm/ directory.
+so should the faviocon.ico and loading.jpg.
